@@ -1,0 +1,17 @@
+# Datos grandes: superan el límite de 100 MB por archivo de GitHub.
+# El original se coloca a mano y el limpio se regenera con los scripts de sql/ (ver README).
+data/raw/db_transac.csv
+data/clean/clean.csv
+
+# Archivos temporales de Tableau
+~*.twbr
+~*.tmp
+
+# Caché y configuración local de Power BI
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# Archivos del sistema
+Thumbs.db
+desktop.ini
+.DS_Store

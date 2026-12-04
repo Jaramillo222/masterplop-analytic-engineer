@@ -1,0 +1,69 @@
+{
+  "name": "Masterplop",
+  "dataColors": [
+    "#1A56DB",
+    "#7C3AED",
+    "#FBBF24",
+    "#3B82F6",
+    "#A78BFA",
+    "#FCD34D",
+    "#1E3A8A",
+    "#5B21B6",
+    "#D97706",
+    "#93C5FD",
+    "#C4B5FD",
+    "#FDE68A"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#111827",
+  "tableAccent": "#1A56DB",
+  "textClasses": {
+    "callout": {
+      "fontFace": "Arial",
+      "fontSize": 26,
+      "color": "#1E3A8A"
+    },
+    "title": {
+      "fontFace": "Arial",
+      "fontSize": 11,
+      "color": "#1E3A8A"
+    },
+    "header": {
+      "fontFace": "Arial",
+      "fontSize": 12,
+      "color": "#1E3A8A"
+    },
+    "label": {
+      "fontFace": "Arial",
+      "fontSize": 9,
+      "color": "#4B5563"
+    },
+    "largeTitle": {
+      "fontFace": "Arial",
+      "fontSize": 20,
+      "color": "#4C1D95"
+    },
+    "smallLabel": {
+      "fontFace": "Arial",
+      "fontSize": 8,
+      "color": "#6B7280"
+    },
+    "lightLabel": {
+      "fontFace": "Arial",
+      "color": "#6B7280"
+    },
+    "boldLabel": {
+      "fontFace": "Arial",
+      "color": "#111827"
+    },
+    "semiboldLabel": {
+      "fontFace": "Arial",
+      "color": "#111827"
+    },
+    "largeLabel": {
+      "fontFace": "Arial",
+      "fontSize": 12,
+      "color": "#111827"
+    }
+  }
+}

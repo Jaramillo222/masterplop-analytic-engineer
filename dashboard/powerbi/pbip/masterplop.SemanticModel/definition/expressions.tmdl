@@ -1,0 +1,5 @@
+expression RutaClean = "C:\Users\Michael\Documents\PruebaTrabajo\data\clean\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: cd594162-3fb2-44b1-8241-6443be49edd6
+
+	annotation PBI_ResultType = Text
+

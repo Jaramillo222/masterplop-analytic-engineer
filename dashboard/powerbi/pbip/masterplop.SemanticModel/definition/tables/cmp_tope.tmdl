@@ -1,0 +1,21 @@
+table cmp_tope
+	lineageTag: e0531d69-2842-5ec3-9f9a-4c69e8cf95c2
+
+	measure 'Costo del escenario (USD)' = SWITCH(SELECTEDVALUE(cmp_tope[Escenario]), "Sin tope", [Sin tope], "Con tope", [Con tope])
+		formatString: #,0" USD"
+		lineageTag: d609c1ee-25a4-53ae-91d6-438577332615
+
+	measure 'Lectura (escenario)' = IF(SELECTEDVALUE(cmp_tope[Escenario]) = "Sin tope", "Si cada tarjeta recibiera su 7% completo, la campaña costaría " & FORMAT([Costo del escenario (USD)], "#,0", "en-US") & " USD.", "Con el tope de 50 USD por tarjeta la campaña cuesta " & FORMAT([Costo del escenario (USD)], "#,0", "en-US") & " USD: " & FORMAT(1 - DIVIDE([Costo del escenario (USD)], CALCULATE([Costo del escenario (USD)], cmp_tope[Escenario] = "Sin tope")), "0%", "en-US") & " menos que sin tope.")
+		lineageTag: 3f8e1e51-ec52-59aa-b6e7-f38f4cee13d3
+
+	column Escenario
+		dataType: string
+		lineageTag: fe2e0e68-80c1-5fa2-b64c-51f86bdae24d
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Escenario]
+
+	partition cmp_tope = calculated
+		mode: import
+		source = DATATABLE("Escenario", STRING, {{"Sin tope"}, {"Con tope"}})
+

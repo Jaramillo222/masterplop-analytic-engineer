@@ -1,0 +1,15 @@
+table cmp_campana
+	lineageTag: 60ccab1c-2452-425c-9b9f-320689b1001f
+
+	column Campaña
+		dataType: string
+		isHidden
+		lineageTag: 038f8b9b-7b2c-5407-81a1-a32f445bebfd
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Campaña]
+
+	partition cmp_campana = calculated
+		mode: import
+		source = DATATABLE("Campaña", STRING, {{"Mayo 2024"}})
+

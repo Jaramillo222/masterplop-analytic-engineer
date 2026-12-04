@@ -1,0 +1,315 @@
+table clean
+	lineageTag: 6cd0c225-307f-4829-9136-4d2088a34e90
+
+	measure 'Gasto total' = SUM(clean[amt])
+		formatString: #,0" USD"
+		displayFolder: 0 Base
+		lineageTag: bcc14cc7-f425-42a2-a379-3ea7bdaa9bbe
+
+	measure 'Tarjetas activas' = DISTINCTCOUNT(clean[card_id])
+		formatString: #,0
+		displayFolder: 0 Base
+		lineageTag: 3a7e9de0-49c3-461b-9787-d53fb1de1d1e
+
+	measure 'Gasto total (M USD)' = [Gasto total] / 1000000
+		formatString: #,0.0" M USD"
+		displayFolder: 0 Base
+		lineageTag: d6858f89-0439-47b5-93a5-af2f68eda066
+
+	measure 'Ticket promedio (USD)' = DIVIDE([Gasto total], COUNTROWS(clean))
+		formatString: #,0.00" USD"
+		displayFolder: 0 Base
+		lineageTag: 7660ddf8-5022-44ed-b124-cbee479194e3
+
+	measure 'Subtítulo periodo' = VAR mn = MIN(clean[prch_date]) VAR mx = MAX(clean[prch_date]) VAR m1 = SWITCH(MONTH(mn), 1, "Enero", 2, "Febrero", 3, "Marzo", 4, "Abril", 5, "Mayo", 6, "Junio", 7, "Julio", 8, "Agosto", 9, "Septiembre", 10, "Octubre", 11, "Noviembre", 12, "Diciembre") VAR m2 = SWITCH(MONTH(mx), 1, "Enero", 2, "Febrero", 3, "Marzo", 4, "Abril", 5, "Mayo", 6, "Junio", 7, "Julio", 8, "Agosto", 9, "Septiembre", 10, "Octubre", 11, "Noviembre", 12, "Diciembre") RETURN IF(ISBLANK(mn), "Sin transacciones para los filtros elegidos", "Transacciones de " & IF(m1 = m2 && YEAR(mn) = YEAR(mx), m1, m1 & IF(YEAR(mn) <> YEAR(mx), " de " & YEAR(mn), "") & " a " & m2) & " de " & YEAR(mx) & " · Montos en USD")
+		displayFolder: 0 Base
+		lineageTag: e0a456ba-ba4f-41e8-9e10-4dc54a2cccc8
+
+	measure 'Chip periodo' = VAR mn = MIN(clean[prch_date]) VAR mx = MAX(clean[prch_date]) VAR m1 = SWITCH(MONTH(mn), 1, "Ene", 2, "Feb", 3, "Mar", 4, "Abr", 5, "May", 6, "Jun", 7, "Jul", 8, "Ago", 9, "Sep", 10, "Oct", 11, "Nov", 12, "Dic") VAR m2 = SWITCH(MONTH(mx), 1, "Ene", 2, "Feb", 3, "Mar", 4, "Abr", 5, "May", 6, "Jun", 7, "Jul", 8, "Ago", 9, "Sep", 10, "Oct", 11, "Nov", 12, "Dic") VAR qs = CONCATENATEX(VALUES(clean[Periodo]), clean[Periodo], " y ", clean[Periodo], ASC) RETURN IF(ISBLANK(mn), "Sin datos", IF(m1 = m2, m1, m1 & "–" & m2) & " " & YEAR(mx) & " · " & qs)
+		displayFolder: 0 Base
+		lineageTag: f839107b-9083-406a-aceb-30990442f2a5
+
+	measure Crédito = CALCULATE([Tarjetas activas], clean[product_type] = "Credito", REMOVEFILTERS(clean[Mes], clean[MesNum]))
+		formatString: #,0
+		displayFolder: 1 Volumen
+		lineageTag: a041dcb3-e6b8-5eb9-aa48-26eb513a8af1
+
+	measure Débito = CALCULATE([Tarjetas activas], clean[product_type] = "Debito", REMOVEFILTERS(clean[Mes], clean[MesNum]))
+		formatString: #,0
+		displayFolder: 1 Volumen
+		lineageTag: d6128a0f-a9e2-5525-a451-3961acd25c73
+
+	measure 'Tarjetas de crédito · Q2 vs Q1' = VAR q1 = CALCULATE([Crédito], clean[Periodo] = "Q1") VAR q2 = CALCULATE([Crédito], clean[Periodo] = "Q2") RETURN DIVIDE(q2 - q1, q1)
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 1 Volumen
+		lineageTag: 435c5ad7-de1f-51c2-96e4-4106d598ab73
+
+	measure 'Lectura (tarjetas)' = VAR p = SELECTEDVALUE(clean[Periodo]) VAR c = [Crédito] VAR d = [Débito] RETURN IF(p = "Q1", "En Q1 hubo " & FORMAT(c, "#,0", "en-US") & " tarjetas de crédito y " & FORMAT(d, "#,0", "en-US") & " de débito activas; crédito es " & FORMAT(DIVIDE(c, c + d), "0%", "en-US") & " de la base.", "En Q2 la base " & IF([Tarjetas de crédito · Q2 vs Q1] >= 0, "crece", "baja") & ": " & FORMAT(c, "#,0", "en-US") & " tarjetas de crédito (" & FORMAT([Tarjetas de crédito · Q2 vs Q1], "+0.0%", "en-US") & " vs Q1) y " & FORMAT(d, "#,0", "en-US") & " de débito.")
+		displayFolder: 1 Volumen
+		lineageTag: cb4eaa3b-e877-5adf-900d-ba403196c31c
+
+	measure 'Subtítulo tarjetas' = VAR c1 = CALCULATE([Débito], clean[Periodo] = "Q1") VAR c2 = CALCULATE([Débito], clean[Periodo] = "Q2") RETURN "Tarjetas Distintas con al Menos una Compra · Crédito " & FORMAT([Tarjetas de crédito · Q2 vs Q1], "+0.0%;-0.0%", "en-US") & ", Débito " & FORMAT(DIVIDE(c2 - c1, c1), "+0.0%;-0.0%", "en-US")
+		displayFolder: 1 Volumen
+		lineageTag: 1f59dab8-b662-566f-b1cc-27393d12ccd0
+
+	measure 'Δ tarjetas de crédito' = VAR q1 = CALCULATE([Crédito], clean[Periodo] = "Q1") VAR q2 = CALCULATE([Crédito], clean[Periodo] = "Q2") RETURN FORMAT(q2 - q1, "+#,0;-#,0", "en-US") & " tarjetas"
+		displayFolder: 1 Volumen
+		lineageTag: ced3bd96-02f5-56f1-a772-5146aa884484
+
+	measure 'Gasto prom. por tarjeta (USD)' = CALCULATE(DIVIDE([Gasto total], [Tarjetas activas]), clean[product_type] = "Credito", REMOVEFILTERS(clean[Mes], clean[MesNum]))
+		formatString: #,0" USD"
+		displayFolder: 2 Ticket trimestral
+		lineageTag: 5c00f953-beaf-5f2e-baa6-a047510314ec
+
+	measure 'Gasto por tarjeta · Q2 vs Q1' = VAR q1 = CALCULATE([Gasto prom. por tarjeta (USD)], clean[Periodo] = "Q1") VAR q2 = CALCULATE([Gasto prom. por tarjeta (USD)], clean[Periodo] = "Q2") RETURN DIVIDE(q2 - q1, q1)
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 2 Ticket trimestral
+		lineageTag: 0ce5b5d9-952c-5e2d-bf11-d02601a432b4
+
+	measure 'Lectura (gasto)' = VAR p = SELECTEDVALUE(clean[Periodo]) VAR v = [Gasto prom. por tarjeta (USD)] RETURN IF(p = "Q1", "En Q1 cada tarjeta de crédito gastó en promedio " & FORMAT(v, "#,0", "en-US") & " USD en el trimestre.", "En Q2 el gasto por tarjeta " & IF([Gasto por tarjeta · Q2 vs Q1] >= 0, "sube", "baja") & " a " & FORMAT(v, "#,0", "en-US") & " USD: " & FORMAT([Gasto por tarjeta · Q2 vs Q1], "+0.0%", "en-US") & " frente a Q1. El cliente usa " & IF([Gasto por tarjeta · Q2 vs Q1] >= 0, "más", "menos") & " su tarjeta.")
+		displayFolder: 2 Ticket trimestral
+		lineageTag: 833081f1-c048-5a01-b8bf-e8754a4c5404
+
+	measure 'Δ gasto por tarjeta' = VAR q1 = CALCULATE([Gasto prom. por tarjeta (USD)], clean[Periodo] = "Q1") VAR q2 = CALCULATE([Gasto prom. por tarjeta (USD)], clean[Periodo] = "Q2") RETURN FORMAT(q2 - q1, "+#,0;-#,0", "en-US") & " USD"
+		displayFolder: 2 Ticket trimestral
+		lineageTag: 6dd2aec6-0126-502a-a770-dcd861fd1464
+
+	measure 'Monto prom. por transacción (USD)' = CALCULATE(AVERAGE(clean[amt]), clean[product_type] = "Credito", clean[ctry_card] IN {"Argentina", "Bolivia", "Brazil", "Chile", "Colombia", "Ecuador", "Paraguay", "Peru", "Uruguay"})
+		formatString: #,0" USD"
+		displayFolder: 3 Ticket regional
+		lineageTag: 5333c02c-ce81-547f-9a39-d5524eab707b
+
+	measure 'Lectura (ticket)' = VAR p = SELECTEDVALUE(clean[product_name]) VAR v = [Monto prom. por transacción (USD)] VAR prods = FILTER(ALL(clean[product_name]), NOT ISBLANK([Monto prom. por transacción (USD)])) VAR pmn = MAXX(TOPN(1, prods, [Monto prom. por transacción (USD)], ASC), clean[product_name]) VAR b = CALCULATE([Monto prom. por transacción (USD)], clean[product_name] = pmn) RETURN IF(p = pmn, p & " es el producto de menor ticket: cada compra promedia " & FORMAT(v, "#,0", "en-US") & " USD.", "Una compra con " & p & " promedia " & FORMAT(v, "#,0", "en-US") & " USD, " & FORMAT(DIVIDE(v, b), "0.0", "en-US") & " veces el ticket de " & pmn & ".")
+		displayFolder: 3 Ticket regional
+		lineageTag: 65c1fb10-eb03-5666-99ec-a5964e906aba
+
+	measure 'Título ticket' = VAR prods = FILTER(ALL(clean[product_name]), NOT ISBLANK([Monto prom. por transacción (USD)])) VAR mx = MAXX(prods, [Monto prom. por transacción (USD)]) VAR mn = MINX(prods, [Monto prom. por transacción (USD)]) VAR pmx = MAXX(TOPN(1, prods, [Monto prom. por transacción (USD)], DESC), clean[product_name]) VAR pmn = MAXX(TOPN(1, prods, [Monto prom. por transacción (USD)], ASC), clean[product_name]) RETURN "En Sudamérica, " & pmx & " Gasta ~" & FORMAT(DIVIDE(mx, mn), "0", "en-US") & "× Más por Compra que " & pmn
+		displayFolder: 3 Ticket regional
+		lineageTag: 63fb5bba-8fb9-5a58-923c-f5962317c56a
+
+	measure '% del gasto' = VAR pos = RANKX(ALL(clean[mcg_name]), [Gasto total]) RETURN IF(pos <= 10, DIVIDE([Gasto total], CALCULATE([Gasto total], REMOVEFILTERS(clean[mcg_name]))))
+		formatString: 0.0%
+		displayFolder: 4 Top comercios
+		lineageTag: aa239fc2-8726-5857-a5ea-35b53d2a5320
+
+	measure 'Lectura (categorías)' = VAR c = SELECTEDVALUE(clean[mcg_name]) VAR v = [% del gasto] VAR pos = RANKX(ALL(clean[mcg_name]), [Gasto total]) VAR n = MIN(10, COUNTROWS(FILTER(ALL(clean[mcg_name]), NOT ISBLANK([Gasto total])))) VAR top2 = SUMX(TOPN(2, ALL(clean[mcg_name]), [Gasto total], DESC), [% del gasto]) RETURN c & " concentra " & FORMAT(v, "0.0%", "en-US") & " del gasto total: puesto " & pos & " de " & n & ". " & IF(pos <= 2, "Junto con la otra categoría líder suma el ", "Las 2 categorías líderes suman el ") & FORMAT(top2, "0%", "en-US") & " del gasto."
+		displayFolder: 4 Top comercios
+		lineageTag: 764e6c62-fbd2-5f34-ad07-8c451abe6720
+
+	measure 'Título categorías' = VAR t = TOPN(2, ALL(clean[mcg_name]), [Gasto total], DESC) RETURN "Las 2 Categorías Líderes Suman el " & FORMAT(SUMX(t, [% del gasto]), "0%", "en-US") & " del Gasto"
+		displayFolder: 4 Top comercios
+		lineageTag: cb81e2c4-e20b-5978-b2f1-b7d9b5d5b181
+
+	measure '% contactless' = DIVIDE(CALCULATE([Gasto total], clean[is_contactless] = 1), [Gasto total])
+		formatString: 0.0%
+		displayFolder: 5 Contactless
+		lineageTag: 76acc838-433c-55c7-9bbe-ce26dc0d6345
+
+	measure 'Lectura (contactless)' = VAR v = [% contactless] VAR paises = FILTER(ALL(clean[ctry_mrch]), NOT ISBLANK([% contactless])) VAR prom = AVERAGEX(paises, [% contactless]) VAR pos = RANKX(paises, [% contactless]) VAR n = COUNTROWS(paises) RETURN "En " & SELECTEDVALUE(clean[ctry_mrch]) & ", " & FORMAT(v, "0.0%", "en-US") & " del gasto se paga con contactless: puesto " & pos & " de " & n & ", " & IF(v >= prom, "sobre", "bajo") & " el promedio regional de " & FORMAT(prom, "0.0%", "en-US") & "."
+		displayFolder: 5 Contactless
+		lineageTag: 55b193b5-b113-5508-86ed-019da4c3e73a
+
+	measure 'Título contactless' = VAR paises = FILTER(ALL(clean[ctry_mrch]), NOT ISBLANK([% contactless])) VAR mn = MINX(paises, [% contactless]) VAR mx = MAXX(paises, [% contactless]) RETURN "El Contactless se Mantiene entre " & FORMAT(mn, "0%", "en-US") & " y " & FORMAT(mx, "0%", "en-US") & " en los " & COUNTROWS(paises) & " Países"
+		displayFolder: 5 Contactless
+		lineageTag: f483464a-73cd-52ec-a876-4dc4e50c3ec5
+
+	measure 'Eje inicio contactless' = ROUNDDOWN(MINX(FILTER(ALL(clean[ctry_mrch]), NOT ISBLANK([% contactless])), [% contactless]) * 100, 0) / 100 - 0.01
+		displayFolder: 5 Contactless
+		lineageTag: 12203f10-513d-5df6-8728-47790705b24c
+
+	measure 'Eje fin contactless' = ROUNDUP(MAXX(FILTER(ALL(clean[ctry_mrch]), NOT ISBLANK([% contactless])), [% contactless]) * 100, 0) / 100
+		displayFolder: 5 Contactless
+		lineageTag: 028febcc-f487-5caa-82e7-78b8df028fd0
+
+	measure 'Sin tope' = CALCULATE([Gasto total] * 0.07, REMOVEFILTERS(clean), clean[product_type] = "Credito", clean[ctry_card] = "Chile", clean[ctry_mrch] <> "Chile", clean[prch_date] >= DATE(2024, 5, 1), clean[prch_date] < DATE(2024, 6, 1))
+		formatString: #,0" USD"
+		displayFolder: 6 Campaña cashback
+		lineageTag: b0c46588-3e59-5f67-9682-0fbeea901944
+
+	measure 'Con tope' = CALCULATE(SUMX(VALUES(clean[card_id]), MIN(0.07 * [Gasto total], 50)), REMOVEFILTERS(clean), clean[product_type] = "Credito", clean[ctry_card] = "Chile", clean[ctry_mrch] <> "Chile", clean[prch_date] >= DATE(2024, 5, 1), clean[prch_date] < DATE(2024, 6, 1))
+		formatString: #,0" USD"
+		displayFolder: 6 Campaña cashback
+		lineageTag: 63558b30-2743-5ec8-b1f9-b9238c9a95e4
+
+	measure 'Costo de la campaña' = [Con tope]
+		formatString: #,0" USD"
+		displayFolder: 6 Campaña cashback
+		lineageTag: 801e6f11-67a6-56d8-98c0-d17dcc53753f
+
+	measure 'Tarjetas impactadas' = CALCULATE([Tarjetas activas], REMOVEFILTERS(clean), clean[product_type] = "Credito", clean[ctry_card] = "Chile", clean[ctry_mrch] <> "Chile", clean[prch_date] >= DATE(2024, 5, 1), clean[prch_date] < DATE(2024, 6, 1))
+		formatString: #,0
+		displayFolder: 6 Campaña cashback
+		lineageTag: 9f08a36a-c082-5756-9625-a2633fe03bf9
+
+	measure 'Tarjetas en el tope' = CALCULATE(COUNTROWS(FILTER(VALUES(clean[card_id]), 0.07 * [Gasto total] > 50)), REMOVEFILTERS(clean), clean[product_type] = "Credito", clean[ctry_card] = "Chile", clean[ctry_mrch] <> "Chile", clean[prch_date] >= DATE(2024, 5, 1), clean[prch_date] < DATE(2024, 6, 1))
+		formatString: #,0
+		displayFolder: 6 Campaña cashback
+		lineageTag: bf211e98-2b1b-4122-966c-27b76d356219
+
+	measure 'Cashback promedio' = DIVIDE([Con tope], [Tarjetas impactadas])
+		formatString: #,0.00" USD"
+		displayFolder: 6 Campaña cashback
+		lineageTag: 2e76743a-ac24-5b88-868b-225390e3b5c2
+
+	measure 'Ahorro gracias al tope' = [Sin tope] - [Con tope]
+		formatString: #,0" USD"
+		displayFolder: 6 Campaña cashback
+		lineageTag: a89bf45a-0794-5ef2-a22c-3c3d772a924b
+
+	measure 'Llegan al tope' = DIVIDE([Tarjetas en el tope], [Tarjetas impactadas])
+		formatString: 0.0%
+		displayFolder: 6 Campaña cashback
+		lineageTag: 9982642c-1ca8-504b-a101-202c25cd1961
+
+	measure 'Bajo el tope' = 1 - [Llegan al tope]
+		formatString: 0.0%
+		displayFolder: 6 Campaña cashback
+		lineageTag: 66c9f46b-2b4c-5b38-8905-e42fe1719985
+
+	measure 'Lectura (campaña)' = "Sin tope, el 7% costaría " & FORMAT([Sin tope], "#,0", "en-US") & " USD; con el tope de 50 USD por tarjeta cuesta " & FORMAT([Con tope], "#,0", "en-US") & " USD: un ahorro de " & FORMAT(DIVIDE([Sin tope] - [Con tope], [Sin tope]), "0%", "en-US") & "."
+		displayFolder: 6 Campaña cashback
+		lineageTag: 030fafa7-96a4-5997-a4a5-93b3885a25d9
+
+	measure 'Título ahorro' = "El Tope Ahorra " & FORMAT([Sin tope] - [Con tope], "#,0", "en-US") & " USD"
+		displayFolder: 6 Campaña cashback
+		lineageTag: af69b439-5050-5fe1-9c2b-b644d4315524
+
+	measure 'Subtítulo tope' = FORMAT([Tarjetas en el tope], "#,0", "en-US") & " Llegan al Tope · " & FORMAT([Tarjetas impactadas] - [Tarjetas en el tope], "#,0", "en-US") & " Quedan por Debajo"
+		displayFolder: 6 Campaña cashback
+		lineageTag: 152304b2-ebd0-546f-a518-8c6ad6844b28
+
+	measure 'Lectura (tope)' = "De " & FORMAT([Tarjetas impactadas], "#,0", "en-US") & " tarjetas, " & FORMAT([Tarjetas en el tope], "#,0", "en-US") & " (" & FORMAT([Llegan al tope], "0.0%", "en-US") & ") llegan al tope y reciben 50 USD; el resto recibe su 7% completo."
+		displayFolder: 6 Campaña cashback
+		lineageTag: 917725ae-baf0-5d42-8b86-a7e6e2b1568c
+
+	measure 'Mensaje campaña' = "Premiar el Gasto en el Exterior Cuesta " & FORMAT([Costo de la campaña] / 1000, "#,0.0", "en-US") & "K USD; el Tope de 50 USD por Tarjeta Reduce el Costo un " & FORMAT(DIVIDE([Ahorro gracias al tope], [Sin tope]), "0%", "en-US") & "."
+		displayFolder: 6 Campaña cashback
+		lineageTag: 17d88852-b217-5347-afc4-48cf9afe6f09
+
+	measure 'Título tope' = FORMAT([Llegan al tope], "0%", "en-US") & " de las Tarjetas Llegan al Tope"
+		displayFolder: 6 Campaña cashback
+		lineageTag: 28c64d21-73e7-5645-a6ce-6a32ec093bf4
+
+	column card_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 86d477e6-c103-4d64-9961-351d74b1cd16
+		summarizeBy: none
+		sourceColumn: card_id
+
+	column product_name
+		dataType: string
+		lineageTag: 8f845bc8-178d-4bf3-ad74-4db63e5c6046
+		summarizeBy: none
+		sourceColumn: product_name
+
+	column product_type
+		dataType: string
+		lineageTag: 9819de68-9b2c-40e7-95c6-9491a8a76fa5
+		summarizeBy: none
+		sourceColumn: product_type
+
+	column amt
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 2485ae98-1fb3-4a17-a7a1-8db6730540d2
+		summarizeBy: sum
+		sourceColumn: amt
+
+	column is_xb
+		dataType: int64
+		formatString: 0
+		lineageTag: aaf2c42a-7ed5-4cdd-9790-07109c39d372
+		summarizeBy: none
+		sourceColumn: is_xb
+
+	column is_contactless
+		dataType: int64
+		formatString: 0
+		lineageTag: 61fcf069-1044-4c76-a993-ae90e450664c
+		summarizeBy: none
+		sourceColumn: is_contactless
+
+	column prch_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: cdd48d65-6574-490f-85c8-8597d292835a
+		summarizeBy: none
+		sourceColumn: prch_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column prch_time
+		dataType: dateTime
+		formatString: Long Time
+		lineageTag: 9ef57256-5a58-4cf1-ac43-d37334e5579e
+		summarizeBy: none
+		sourceColumn: prch_time
+
+		annotation UnderlyingDateTimeDataType = Time
+
+	column ctry_card
+		dataType: string
+		lineageTag: f548435d-ef0f-4abd-ab90-980e7e9709d7
+		summarizeBy: none
+		sourceColumn: ctry_card
+
+	column ctry_mrch
+		dataType: string
+		lineageTag: 7d7dbe62-e70e-4d5f-99c9-24e0d9cd4380
+		summarizeBy: none
+		sourceColumn: ctry_mrch
+
+	column mrch
+		dataType: string
+		lineageTag: d0947f2f-ff40-4535-9076-14cd369420c2
+		summarizeBy: none
+		sourceColumn: mrch
+
+	column mcg_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 5da8d292-e7ab-4fe1-af24-59313e2ed275
+		summarizeBy: none
+		sourceColumn: mcg_id
+
+	column mcg_name
+		dataType: string
+		lineageTag: b3d94374-2521-46e0-b34c-00f379c16c38
+		summarizeBy: none
+		sourceColumn: mcg_name
+
+	column Periodo
+		dataType: string
+		lineageTag: 97dc7717-7f72-46a2-8d98-a3371b7d28f5
+		summarizeBy: none
+		sourceColumn: Periodo
+
+	column MesNum
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 288dbf4e-daf3-4821-a360-e4709620b839
+		summarizeBy: none
+		sourceColumn: MesNum
+
+	column Mes
+		dataType: string
+		lineageTag: 4045781c-6276-4829-a8e1-2d7168b5953c
+		summarizeBy: none
+		sourceColumn: Mes
+		sortByColumn: MesNum
+
+	partition clean = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaClean & "clean.csv"), [Delimiter=",", Columns=13, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars=true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"card_id", Int64.Type}, {"product_name", type text}, {"product_type", type text}, {"amt", type number}, {"is_xb", Int64.Type}, {"is_contactless", Int64.Type}, {"prch_date", type date}, {"prch_time", type time}, {"ctry_card", type text}, {"ctry_mrch", type text}, {"mrch", type text}, {"mcg_id", Int64.Type}, {"mcg_name", type text}}, "en-US"),
+				    Periodo = Table.AddColumn(Tipos, "Periodo", each "Q" & Text.From(Date.QuarterOfYear([prch_date])), type text),
+				    MesNum = Table.AddColumn(Periodo, "MesNum", each Date.Month([prch_date]), Int64.Type),
+				    Mes = Table.AddColumn(MesNum, "Mes", each {"Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"}{[MesNum] - 1}, type text)
+				in
+				    Mes
+

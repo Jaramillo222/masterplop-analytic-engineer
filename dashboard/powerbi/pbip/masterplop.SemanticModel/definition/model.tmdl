@@ -1,0 +1,16 @@
+model Model
+	culture: es-ES
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["RutaClean", "clean"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table clean
+ref table cmp_tope
+ref table cmp_campana
+
