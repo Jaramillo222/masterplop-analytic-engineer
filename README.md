@@ -180,7 +180,7 @@ Versión complementaria. Calcula los mismos indicadores desde `clean.csv` con me
 ## Estructura del proyecto
 
 ```
-PruebaTrabajo/
+masterplop-analytic-engineer/
 ├── data/
 │   ├── raw/      # Archivos originales, sin modificar
 │   ├── clean/    # clean.csv: datos limpios que leen los dashboards
